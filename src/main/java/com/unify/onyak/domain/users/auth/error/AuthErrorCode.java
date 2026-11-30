@@ -15,6 +15,7 @@ public enum AuthErrorCode implements ErrorCode {
     AUTH_EMAIL_CODE_MISMATCH(HttpStatus.BAD_REQUEST, "인증코드가 일치하지 않거나 만료되었습니다."),
     AUTH_EMAIL_NOT_VERIFIED(HttpStatus.BAD_REQUEST, "이메일 인증이 완료되지 않았습니다."),
     AUTH_EMAIL_CODE_ATTEMPTS_EXCEEDED(HttpStatus.TOO_MANY_REQUESTS, "인증코드 입력 횟수를 초과했습니다. 코드를 다시 요청해주세요."),
+    AUTH_TOO_MANY_REQUESTS(HttpStatus.TOO_MANY_REQUESTS, "인증 메일 요청 횟수를 초과했습니다. 잠시 후 다시 시도해주세요."),
     AUTH_INVALID_TOKEN(HttpStatus.UNAUTHORIZED, "유효하지 않은 토큰입니다."),
     AUTH_TOKEN_EXPIRED(HttpStatus.UNAUTHORIZED, "만료된 토큰입니다."),
     AUTH_LOGIN_FAILED(HttpStatus.UNAUTHORIZED, "이메일 또는 비밀번호가 일치하지 않습니다."),
