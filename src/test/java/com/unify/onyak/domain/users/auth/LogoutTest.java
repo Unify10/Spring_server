@@ -5,6 +5,7 @@ import com.unify.onyak.domain.users.auth.entity.Role;
 import com.unify.onyak.domain.users.auth.service.AuthService;
 import com.unify.onyak.domain.users.auth.service.EmailVerificationService;
 import com.unify.onyak.domain.users.auth.service.GoogleLoginService;
+import com.unify.onyak.domain.users.auth.service.PasswordResetService;
 import com.unify.onyak.domain.users.auth.service.UserSignUpService;
 import com.unify.onyak.domain.users.auth.policy.UserValidationPolicy;
 import com.unify.onyak.domain.users.auth.repository.RefreshTokenRepository;
@@ -37,6 +38,7 @@ class LogoutTest {
     @MockitoBean UserSignUpService userSignUpService;
     @MockitoBean EmailVerificationService emailVerificationService;
     @MockitoBean GoogleLoginService googleLoginService;
+    @MockitoBean PasswordResetService passwordResetService; // AuthController 의존성 (#79)
 
     @Test
     void 미인증_요청은_거부된다() throws Exception {
