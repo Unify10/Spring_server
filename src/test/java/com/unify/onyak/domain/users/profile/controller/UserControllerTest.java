@@ -107,6 +107,7 @@ class UserControllerTest {
                         .emailVerified(true)
                         .age(25)
                         .weight(60.5f)
+                        .height(162.3f)
                         .gender("F")
                         .isPregnant(false)
                         .build());
@@ -122,6 +123,7 @@ class UserControllerTest {
                 .andExpect(jsonPath("$.data.email_verified").value(true))
                 .andExpect(jsonPath("$.data.age").value(25))
                 .andExpect(jsonPath("$.data.weight").value(60.5))
+                .andExpect(jsonPath("$.data.height").value(162.3f))
                 .andExpect(jsonPath("$.data.gender").value("F"))
                 .andExpect(jsonPath("$.data.is_pregnant").value(false));
 
