@@ -55,4 +55,15 @@ public class Notification {
         notification.isRead = false;
         return notification;
     }
+
+    /** 피보호자에게 가는 복약 시간 알림. */
+    public static Notification createMedReminder(Long wardId, String message) {
+        Notification notification = new Notification();
+        notification.recipientType = RecipientType.WARD;
+        notification.recipientId = wardId;
+        notification.type = NotificationType.MED_REMINDER;
+        notification.message = message;
+        notification.isRead = false;
+        return notification;
+    }
 }

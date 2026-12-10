@@ -2,3 +2,7 @@ jwt:
   secret: dGVzdC1vbmx5LXNlY3JldC1rZXktbm90LWZvci1wcm9kdWN0aW9uLXVzZS0xMjM0NTY3OA==
 google:
   client-ids: test-client-id
+medication:
+  reminder:
+    # 테스트 중 스케줄러가 매분 DB 를 훑지 않도록 끈다 (서비스는 단위 테스트로 검증)
+    enabled: false

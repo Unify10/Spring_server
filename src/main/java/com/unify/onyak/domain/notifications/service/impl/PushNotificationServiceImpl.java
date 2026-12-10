@@ -42,16 +42,25 @@ public class PushNotificationServiceImpl implements PushNotificationService {
                 log.info("SOS 푸시 생략 (알림 꺼짐 또는 보호자 없음) guardianId={}", event.guardianId());
                 return;
             }
+        } catch (RuntimeException e) {
+            log.warn("SOS 푸시 설정 조회 중 오류 guardianId={}", event.guardianId(), e);
+            return;
+        }
 
-            List<PushToken> tokens = pushTokenRepository.findByOwnerTypeAndOwnerId(RecipientType.GUARDIAN, event.guardianId());
+        sendToOwner(RecipientType.GUARDIAN, event.guardianId(), SOS_TITLE, event.message(), sosData(event));
+    }
+
+    @Override
+    public void sendToOwner(RecipientType ownerType, Long ownerId, String title, String body, Map<String, Object> data) {
+        try {
+            List<PushToken> tokens = pushTokenRepository.findByOwnerTypeAndOwnerId(ownerType, ownerId);
             if (tokens.isEmpty()) {
-                log.info("SOS 푸시 생략 (등록된 기기 없음) guardianId={}", event.guardianId());
+                log.info("푸시 생략 (등록된 기기 없음) {}={} type={}", ownerType, ownerId, data.get("type"));
                 return;
             }
 
-            Map<String, Object> data = sosData(event);
             List<ExpoPushMessage> messages = tokens.stream()
-                    .map(token -> ExpoPushMessage.urgent(token.getToken(), SOS_TITLE, event.message(), data))
+                    .map(token -> ExpoPushMessage.urgent(token.getToken(), title, body, data))
                     .toList();
 
             List<ExpoPushTicket> tickets = expoPushClient.send(messages);
@@ -65,7 +74,7 @@ public class PushNotificationServiceImpl implements PushNotificationService {
                 } else if (ticket.isDeviceNotRegistered()) {
                     unregistered.add(messages.get(i).to());
                 } else {
-                    log.warn("SOS 푸시 실패 guardianId={} reason={}", event.guardianId(), ticket.message());
+                    log.warn("푸시 실패 {}={} type={} reason={}", ownerType, ownerId, data.get("type"), ticket.message());
                 }
             }
 
@@ -74,11 +83,11 @@ public class PushNotificationServiceImpl implements PushNotificationService {
                 pushTokenRepository.deleteByTokens(unregistered);
             }
 
-            log.info("SOS 푸시 발송 guardianId={} 성공={}/{} 정리한토큰={}",
-                    event.guardianId(), ok, tickets.size(), unregistered.size());
+            log.info("푸시 발송 {}={} type={} 성공={}/{} 정리한토큰={}",
+                    ownerType, ownerId, data.get("type"), ok, tickets.size(), unregistered.size());
         } catch (RuntimeException e) {
-            // 푸시는 부가 기능이다. 실패해도 SOS 저장과 응답에는 영향을 주지 않는다.
-            log.warn("SOS 푸시 발송 중 오류 guardianId={}", event.guardianId(), e);
+            // 푸시는 부가 기능이다. 실패해도 알림 내역 저장과 응답에는 영향을 주지 않는다.
+            log.warn("푸시 발송 중 오류 {}={} type={}", ownerType, ownerId, data.get("type"), e);
         }
     }
 
