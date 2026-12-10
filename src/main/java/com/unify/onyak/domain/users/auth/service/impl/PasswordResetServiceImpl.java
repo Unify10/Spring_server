@@ -13,6 +13,7 @@ import com.unify.onyak.domain.users.auth.policy.UserValidationPolicy;
 import com.unify.onyak.domain.users.auth.repository.PasswordResetRepository;
 import com.unify.onyak.domain.users.auth.repository.RefreshTokenRepository;
 import com.unify.onyak.domain.users.auth.repository.UserRepository;
+import com.unify.onyak.domain.users.auth.service.EmailSendLimitService;
 import com.unify.onyak.domain.users.auth.service.PasswordResetService;
 import jakarta.mail.MessagingException;
 import jakarta.mail.internet.MimeMessage;
@@ -43,9 +44,13 @@ public class PasswordResetServiceImpl implements PasswordResetService {
     private final PasswordEncoder passwordEncoder;
     private final JavaMailSender emailSender;
     private final UserValidationPolicy userValidationPolicy;
+    private final EmailSendLimitService emailSendLimitService;
 
     @Override
     public void sendCode(String email) {
+        // 가입 여부에 따라 429 응답이 달라지지 않게, 사용자 조회보다 먼저 센다
+        emailSendLimitService.record("password-reset", email);
+
         Optional<User> user = userRepository.findByEmail(email);
 
         // 가입 여부를 응답으로 드러내지 않기 위해, 대상이 아니어도 예외 없이 끝낸다.
