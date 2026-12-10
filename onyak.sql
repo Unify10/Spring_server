@@ -179,3 +179,18 @@ CREATE TABLE notifications (
                                created_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 CREATE INDEX idx_notifications_recipient ON notifications(recipient_type, recipient_id, created_at DESC);
+
+-- ============================================================
+-- push_tokens (기기별 Expo 푸시 토큰)
+-- 토큰 하나는 마지막으로 등록한 계정 한 곳에만 속한다. owner 는 notifications 와 같은 규칙, FK 없음
+-- ============================================================
+CREATE TABLE push_tokens (
+                             id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+                             token VARCHAR(255) NOT NULL UNIQUE,
+                             owner_type VARCHAR(10) NOT NULL CHECK (owner_type IN ('GUARDIAN','WARD')),
+                             owner_id BIGINT NOT NULL,
+                             platform VARCHAR(10) NOT NULL CHECK (platform IN ('ANDROID','IOS')),
+                             created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+                             updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+CREATE INDEX idx_push_tokens_owner ON push_tokens(owner_type, owner_id);
