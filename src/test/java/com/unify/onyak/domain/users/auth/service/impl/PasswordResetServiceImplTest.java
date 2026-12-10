@@ -6,11 +6,13 @@ import com.unify.onyak.domain.users.auth.entity.User;
 import com.unify.onyak.domain.users.auth.error.exception.EmailCodeAttemptsExceededException;
 import com.unify.onyak.domain.users.auth.error.exception.EmailCodeMismatchException;
 import com.unify.onyak.domain.users.auth.error.exception.EmailNotVerifiedException;
+import com.unify.onyak.domain.users.auth.error.exception.EmailSendLimitExceededException;
 import com.unify.onyak.domain.users.auth.error.exception.PasswordMismatchException;
 import com.unify.onyak.domain.users.auth.policy.UserValidationPolicy;
 import com.unify.onyak.domain.users.auth.repository.PasswordResetRepository;
 import com.unify.onyak.domain.users.auth.repository.RefreshTokenRepository;
 import com.unify.onyak.domain.users.auth.repository.UserRepository;
+import com.unify.onyak.domain.users.auth.service.EmailSendLimitService;
 import jakarta.mail.Session;
 import jakarta.mail.internet.MimeMessage;
 import org.junit.jupiter.api.DisplayName;
@@ -48,6 +50,7 @@ class PasswordResetServiceImplTest {
     @Mock private PasswordEncoder passwordEncoder;
     @Mock private JavaMailSender emailSender;
     @Mock private UserValidationPolicy userValidationPolicy;
+    @Mock private EmailSendLimitService emailSendLimitService;
 
     @InjectMocks
     private PasswordResetServiceImpl passwordResetService;
@@ -97,6 +100,20 @@ class PasswordResetServiceImplTest {
 
         passwordResetService.sendCode(EMAIL);
 
+        verify(emailSender, never()).send(any(MimeMessage.class));
+        verify(passwordResetRepository, never()).save(any());
+    }
+
+    @Test
+    @DisplayName("발송 횟수를 넘기면 사용자 조회와 메일 발송 없이 예외를 던진다")
+    void 발송_횟수를_넘기면_보내지_않는다() {
+        doThrow(new EmailSendLimitExceededException())
+                .when(emailSendLimitService).record("password-reset", EMAIL);
+
+        assertThatThrownBy(() -> passwordResetService.sendCode(EMAIL))
+                .isInstanceOf(EmailSendLimitExceededException.class);
+
+        verify(userRepository, never()).findByEmail(anyString());
         verify(emailSender, never()).send(any(MimeMessage.class));
         verify(passwordResetRepository, never()).save(any());
     }

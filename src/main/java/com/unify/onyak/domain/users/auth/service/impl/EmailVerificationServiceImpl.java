@@ -5,6 +5,7 @@ import com.unify.onyak.domain.users.auth.error.exception.EmailCodeMismatchExcept
 import com.unify.onyak.domain.users.auth.error.exception.EmailSendFailedException;
 import com.unify.onyak.domain.users.auth.policy.UserValidationPolicy;
 import com.unify.onyak.domain.users.auth.repository.EmailVerificationRepository;
+import com.unify.onyak.domain.users.auth.service.EmailSendLimitService;
 import com.unify.onyak.domain.users.auth.service.EmailVerificationService;
 import jakarta.mail.MessagingException;
 import jakarta.mail.internet.MimeMessage;
@@ -27,10 +28,12 @@ public class EmailVerificationServiceImpl implements EmailVerificationService {
     private final EmailVerificationRepository emailVerificationRepository;
     private final JavaMailSender emailSender;
     private final UserValidationPolicy userValidationPolicy;
+    private final EmailSendLimitService emailSendLimitService;
 
     @Override
     public void sendCode(String email) {
         userValidationPolicy.validateDuplicateEmail(email);
+        emailSendLimitService.record("verification", email);
 
         String code = generateRandomCode(CODE_LENGTH);
 
