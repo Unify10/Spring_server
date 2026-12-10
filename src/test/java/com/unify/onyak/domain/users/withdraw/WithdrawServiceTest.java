@@ -2,6 +2,7 @@ package com.unify.onyak.domain.users.withdraw;
 
 import com.unify.onyak.domain.notifications.entity.RecipientType;
 import com.unify.onyak.domain.notifications.repository.NotificationRepository;
+import com.unify.onyak.domain.notifications.repository.PushTokenRepository;
 import com.unify.onyak.domain.users.auth.entity.RefreshToken;
 import com.unify.onyak.domain.users.auth.entity.Role;
 import com.unify.onyak.domain.users.auth.entity.User;
@@ -22,6 +23,7 @@ import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.*;
 
 class WithdrawServiceTest {
@@ -30,6 +32,7 @@ class WithdrawServiceTest {
     WardRepository wardRepository;
     NotificationRepository notificationRepository;
     RefreshTokenRepository refreshTokenRepository;
+    PushTokenRepository pushTokenRepository;
     WithdrawService withdrawService;
 
     @BeforeEach
@@ -38,8 +41,9 @@ class WithdrawServiceTest {
         wardRepository = mock(WardRepository.class);
         notificationRepository = mock(NotificationRepository.class);
         refreshTokenRepository = mock(RefreshTokenRepository.class);
+        pushTokenRepository = mock(PushTokenRepository.class);
         withdrawService = new WithdrawServiceImpl(
-                userRepository, wardRepository, notificationRepository, refreshTokenRepository);
+                userRepository, wardRepository, notificationRepository, refreshTokenRepository, pushTokenRepository);
     }
 
     @Test
@@ -47,7 +51,7 @@ class WithdrawServiceTest {
         assertThrows(WithdrawForbiddenException.class,
                 () -> withdrawService.withdraw(3L, Role.WARD));
 
-        verifyNoInteractions(userRepository, wardRepository, notificationRepository, refreshTokenRepository);
+        verifyNoInteractions(userRepository, wardRepository, notificationRepository, refreshTokenRepository, pushTokenRepository);
     }
 
     @Test
@@ -75,6 +79,8 @@ class WithdrawServiceTest {
 
         verify(notificationRepository).deleteByRecipientTypeAndRecipientId(RecipientType.WARD, 7L);
         verify(notificationRepository).deleteByRecipientTypeAndRecipientId(RecipientType.GUARDIAN, 3L);
+        verify(pushTokenRepository).deleteAllByOwners(RecipientType.WARD, List.of(7L));
+        verify(pushTokenRepository).deleteAllByOwners(RecipientType.GUARDIAN, List.of(3L));
         verify(wardRepository).deleteAll(wards);
         verify(userRepository).delete(user);
         verify(refreshTokenRepository).deleteById(RefreshToken.keyOf(Role.WARD, 7L));
@@ -100,5 +106,17 @@ class WithdrawServiceTest {
         inOrder.verify(userRepository).delete(user);
         inOrder.verify(refreshTokenRepository).deleteById(RefreshToken.keyOf(Role.WARD, 7L));
         inOrder.verify(refreshTokenRepository).deleteById(RefreshToken.keyOf(Role.GUARDIAN, 3L));
+    }
+
+    @Test
+    void 피보호자가_없으면_보호자_푸시_토큰만_삭제한다() {
+        User user = mock(User.class);
+        when(userRepository.findById(3L)).thenReturn(Optional.of(user));
+        when(wardRepository.findByGuardianId_Id(3L)).thenReturn(List.of());
+
+        withdrawService.withdraw(3L, Role.GUARDIAN);
+
+        verify(pushTokenRepository).deleteAllByOwners(RecipientType.GUARDIAN, List.of(3L));
+        verify(pushTokenRepository, never()).deleteAllByOwners(eq(RecipientType.WARD), any());
     }
 }

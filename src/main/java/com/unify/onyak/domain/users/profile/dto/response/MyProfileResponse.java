@@ -26,6 +26,9 @@ public record MyProfileResponse(
 
         Float weight,
 
+        // cm. PATCH /users/me/body 로 저장한 값
+        Float height,
+
         String gender,
 
         Boolean isPregnant

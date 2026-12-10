@@ -12,6 +12,7 @@ import com.unify.onyak.domain.users.auth.repository.RefreshTokenRepository;
 import com.unify.onyak.domain.users.auth.service.AuthService;
 import com.unify.onyak.domain.users.auth.service.EmailVerificationService;
 import com.unify.onyak.domain.users.auth.service.GoogleLoginService;
+import com.unify.onyak.domain.users.auth.service.PasswordResetService;
 import com.unify.onyak.domain.users.auth.service.UserSignUpService;
 import com.unify.onyak.domain.users.auth.service.impl.AuthServiceImpl;
 import com.unify.onyak.global.config.SecurityConfig;
@@ -57,6 +58,7 @@ class RefreshTest {
     @MockitoBean UserSignUpService userSignUpService;
     @MockitoBean EmailVerificationService emailVerificationService;
     @MockitoBean GoogleLoginService googleLoginService;
+    @MockitoBean PasswordResetService passwordResetService; // AuthController 의존성 (#79)
 
     private final JwtProvider jwtProvider = new JwtProvider(SECRET, ACCESS_EXP, REFRESH_EXP);
     private final RefreshTokenRepository repository = mock(RefreshTokenRepository.class);

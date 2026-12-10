@@ -2,6 +2,7 @@ package com.unify.onyak.domain.users.withdraw.service.impl;
 
 import com.unify.onyak.domain.notifications.entity.RecipientType;
 import com.unify.onyak.domain.notifications.repository.NotificationRepository;
+import com.unify.onyak.domain.notifications.repository.PushTokenRepository;
 import com.unify.onyak.domain.users.auth.entity.RefreshToken;
 import com.unify.onyak.domain.users.auth.entity.Role;
 import com.unify.onyak.domain.users.auth.entity.User;
@@ -25,6 +26,7 @@ public class WithdrawServiceImpl implements WithdrawService {
     private final WardRepository wardRepository;
     private final NotificationRepository notificationRepository;
     private final RefreshTokenRepository refreshTokenRepository;
+    private final PushTokenRepository pushTokenRepository;
 
     @Override
     @Transactional
@@ -42,6 +44,13 @@ public class WithdrawServiceImpl implements WithdrawService {
             notificationRepository.deleteByRecipientTypeAndRecipientId(RecipientType.WARD, ward.getId());
         }
         notificationRepository.deleteByRecipientTypeAndRecipientId(RecipientType.GUARDIAN, userId);
+
+        // 푸시 토큰도 FK 가 없어 직접 지운다 (탈퇴한 계정으로 알림이 가지 않게)
+        List<Long> wardIds = wards.stream().map(Ward::getId).toList();
+        if (!wardIds.isEmpty()) {
+            pushTokenRepository.deleteAllByOwners(RecipientType.WARD, wardIds);
+        }
+        pushTokenRepository.deleteAllByOwners(RecipientType.GUARDIAN, List.of(userId));
 
         wardRepository.deleteAll(wards);
         userRepository.delete(user);
