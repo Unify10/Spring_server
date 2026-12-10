@@ -85,4 +85,19 @@ class PushTokenRepositoryIntegrationTest {
         assertEquals(2, deleted);
         assertEquals(1, pushTokenRepository.findByOwnerTypeAndOwnerId(RecipientType.WARD, other).size());
     }
+
+    @Test
+    void 만료된_토큰_정리는_지정한_토큰만_지운다() {
+        long guardianId = newOwnerId();
+        String gone = newToken();
+        String alive = newToken();
+        pushTokenRepository.upsert(gone, "GUARDIAN", guardianId, "ANDROID");
+        pushTokenRepository.upsert(alive, "GUARDIAN", guardianId, "ANDROID");
+
+        assertEquals(1, pushTokenRepository.deleteByTokens(List.of(gone)));
+
+        List<PushToken> left = pushTokenRepository.findByOwnerTypeAndOwnerId(RecipientType.GUARDIAN, guardianId);
+        assertEquals(1, left.size());
+        assertEquals(alive, left.get(0).getToken());
+    }
 }

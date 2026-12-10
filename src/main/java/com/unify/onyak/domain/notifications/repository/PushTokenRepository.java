@@ -6,6 +6,7 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.util.Collection;
 import java.util.List;
@@ -46,6 +47,12 @@ public interface PushTokenRepository extends JpaRepository<PushToken, Long> {
     int deleteAllByOwners(@Param("ownerType") RecipientType ownerType,
                           @Param("ownerIds") Collection<Long> ownerIds);
 
-    // 푸시 발송(다음 단계)에서 수신자의 기기 목록을 찾을 때 쓴다
+    // 푸시 발송 시 수신자의 기기 목록
     List<PushToken> findByOwnerTypeAndOwnerId(RecipientType ownerType, Long ownerId);
+
+    // Expo 가 DeviceNotRegistered 로 돌려준 토큰 정리 (발송은 트랜잭션 밖에서 돌아서 여기서 연다)
+    @Transactional
+    @Modifying
+    @Query("DELETE FROM PushToken p WHERE p.token IN :tokens")
+    int deleteByTokens(@Param("tokens") Collection<String> tokens);
 }
