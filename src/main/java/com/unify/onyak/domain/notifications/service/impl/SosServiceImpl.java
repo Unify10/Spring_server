@@ -8,7 +8,9 @@ import com.unify.onyak.domain.wards.auth.entity.Ward;
 import com.unify.onyak.domain.notifications.repository.NotificationRepository;
 
 import com.unify.onyak.domain.wards.auth.repository.WardRepository;
+import com.unify.onyak.domain.notifications.event.SosCreatedEvent;
 import lombok.RequiredArgsConstructor;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import com.unify.onyak.domain.notifications.dto.request.SosRequest;
@@ -22,6 +24,7 @@ public class SosServiceImpl implements SosService {
 
     private final WardRepository wardRepository;
     private final NotificationRepository notificationRepository;
+    private final ApplicationEventPublisher eventPublisher;
 
     @Override
     @Transactional
@@ -45,7 +48,14 @@ public class SosServiceImpl implements SosService {
 
         notificationRepository.save(sosNotification);
 
-        // 실제 푸시 알림 발송은 추후 연동
-        // pushNotificationService.sendToGuardian(guardianId, message);
+        // 푸시는 커밋 후 SosPushListener 가 따로 보낸다 (Expo 장애가 SOS 저장을 막지 않도록)
+        eventPublisher.publishEvent(new SosCreatedEvent(
+                sosNotification.getId(),
+                guardianId,
+                wardId,
+                message,
+                request.locationLat(),
+                request.locationLng()
+        ));
     }
 }

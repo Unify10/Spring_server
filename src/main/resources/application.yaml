@@ -39,6 +39,12 @@ spring:
 fastapi:
   # Python_server(FastAPI) — 의약품 원장·DUR 판정 (약장 담기, 근거 카드에서 호출)
   base-url: ${FASTAPI_BASE_URL:http://localhost:8000}
+expo:
+  push:
+    # SOS 푸시 발송. 안드로이드 FCM 자격 증명은 앱 쪽 EAS 프로젝트에 등록한다 (서버에는 Firebase 키가 없다)
+    url: ${EXPO_PUSH_URL:https://exp.host/--/api/v2/push/send}
+    # Expo 프로젝트에서 "Enhanced security for push" 를 켰을 때만 필요
+    access-token: ${EXPO_ACCESS_TOKEN:}
 cors:
   allowed-origin: ${CORS_ALLOWED_ORIGIN:http://localhost:5173}
 jwt:
