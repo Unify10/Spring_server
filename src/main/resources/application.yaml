@@ -39,6 +39,10 @@ spring:
 fastapi:
   # Python_server(FastAPI) — 의약품 원장·DUR 판정 (약장 담기, 근거 카드에서 호출)
   base-url: ${FASTAPI_BASE_URL:http://localhost:8000}
+medication:
+  reminder:
+    # 매분 복용 시각이 된 약을 찾아 피보호자에게 푸시 (한국 시간 기준). 끄려면 false
+    enabled: ${MEDICATION_REMINDER_ENABLED:true}
 expo:
   push:
     # SOS 푸시 발송. 안드로이드 FCM 자격 증명은 앱 쪽 EAS 프로젝트에 등록한다 (서버에는 Firebase 키가 없다)
