@@ -1,5 +1,7 @@
 package com.unify.onyak.domain.users.auth.service.impl;
 
+import static org.mockito.ArgumentMatchers.argThat;
+import com.unify.onyak.domain.users.auth.error.exception.EmailCodeAttemptsExceededException;
 import com.unify.onyak.domain.users.auth.entity.EmailVerification;
 import com.unify.onyak.domain.users.auth.error.exception.EmailCodeMismatchException;
 import com.unify.onyak.domain.users.auth.error.exception.EmailSendLimitExceededException;
@@ -73,15 +75,19 @@ class EmailVerificationServiceImplTest {
     }
 
     @Test
-    @DisplayName("저장된 코드와 다르면 예외를 던지고 저장하지 않는다 (재발송 전의 옛 코드 포함)")
-    void 코드가_다르면_예외를_던지고_저장하지_않는다() {
+    @DisplayName("저장된 코드와 다르면 예외를 던지고 인증 완료로 바꾸지 않는다 (재발송 전의 옛 코드 포함)")
+    void 코드가_다르면_예외를_던지고_인증하지_않는다() {
         when(emailVerificationRepository.findById(EMAIL))
                 .thenReturn(Optional.of(new EmailVerification(EMAIL, CODE, false)));
 
         assertThatThrownBy(() -> emailVerificationService.verifyCode(EMAIL, "BWJFAS"))
                 .isInstanceOf(EmailCodeMismatchException.class);
 
-        verify(emailVerificationRepository, never()).save(any());
+        // 틀린 횟수만 올려 저장하고, 인증 완료로는 바꾸지 않는다
+        ArgumentCaptor<EmailVerification> captor = ArgumentCaptor.forClass(EmailVerification.class);
+        verify(emailVerificationRepository).save(captor.capture());
+        assertThat(captor.getValue().isVerified()).isFalse();
+        assertThat(captor.getValue().getFailedAttempts()).isEqualTo(1);
     }
 
     @Test
@@ -93,7 +99,7 @@ class EmailVerificationServiceImplTest {
         assertThatThrownBy(() -> emailVerificationService.verifyCode(EMAIL, CODE.toLowerCase()))
                 .isInstanceOf(EmailCodeMismatchException.class);
 
-        verify(emailVerificationRepository, never()).save(any());
+        verify(emailVerificationRepository, never()).save(argThat(EmailVerification::isVerified));
     }
 
     @Test
@@ -104,6 +110,21 @@ class EmailVerificationServiceImplTest {
         assertThatThrownBy(() -> emailVerificationService.verifyCode(EMAIL, CODE))
                 .isInstanceOf(EmailCodeMismatchException.class);
 
+        verify(emailVerificationRepository, never()).save(any());
+    }
+
+    // ── 코드 대입 방지 ──
+
+    @Test
+    @DisplayName("5번째로 틀리면 코드를 지우고 재발송을 요구한다 (맞는 코드를 찍어 맞힐 수 없게)")
+    void 다섯번_틀리면_코드를_지운다() {
+        when(emailVerificationRepository.findById(EMAIL))
+                .thenReturn(Optional.of(new EmailVerification(EMAIL, CODE, false, 4)));
+
+        assertThatThrownBy(() -> emailVerificationService.verifyCode(EMAIL, "BWJFAS"))
+                .isInstanceOf(EmailCodeAttemptsExceededException.class);
+
+        verify(emailVerificationRepository).deleteById(EMAIL);
         verify(emailVerificationRepository, never()).save(any());
     }
 }

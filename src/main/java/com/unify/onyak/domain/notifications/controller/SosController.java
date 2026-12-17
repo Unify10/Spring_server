@@ -1,5 +1,6 @@
 package com.unify.onyak.domain.notifications.controller;
 
+import jakarta.validation.Valid;
 import com.unify.onyak.domain.notifications.service.SosService;
 import com.unify.onyak.global.response.ApiResponse;
 import com.unify.onyak.global.security.CustomUserDetails;
@@ -20,7 +21,7 @@ public class SosController {
     @PostMapping("/sos")
     public ApiResponse<Void> sendSos(
             @AuthenticationPrincipal CustomUserDetails userDetails,
-            @RequestBody SosRequest request
+            @RequestBody @Valid SosRequest request
     )      {
         sosService.sendSos(
                 userDetails.getUserId(),

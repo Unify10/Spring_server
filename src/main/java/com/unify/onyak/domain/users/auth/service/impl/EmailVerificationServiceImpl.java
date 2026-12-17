@@ -1,6 +1,7 @@
 package com.unify.onyak.domain.users.auth.service.impl;
 
 import com.unify.onyak.domain.users.auth.entity.EmailVerification;
+import com.unify.onyak.domain.users.auth.error.exception.EmailCodeAttemptsExceededException;
 import com.unify.onyak.domain.users.auth.error.exception.EmailCodeMismatchException;
 import com.unify.onyak.domain.users.auth.error.exception.EmailSendFailedException;
 import com.unify.onyak.domain.users.auth.policy.UserValidationPolicy;
@@ -16,7 +17,9 @@ import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.mail.javamail.MimeMessageHelper;
 import org.springframework.stereotype.Service;
 
-import java.util.concurrent.ThreadLocalRandom;
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.security.SecureRandom;
 
 @Slf4j
 @RequiredArgsConstructor
@@ -25,6 +28,8 @@ public class EmailVerificationServiceImpl implements EmailVerificationService {
 
     private static final String CODE_CHARACTERS = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ";
     private static final int CODE_LENGTH = 6;
+    static final int MAX_FAILED_ATTEMPTS = 5;
+    private static final SecureRandom RANDOM = new SecureRandom();
     private final EmailVerificationRepository emailVerificationRepository;
     private final JavaMailSender emailSender;
     private final UserValidationPolicy userValidationPolicy;
@@ -49,7 +54,14 @@ public class EmailVerificationServiceImpl implements EmailVerificationService {
         EmailVerification stored = emailVerificationRepository.findById(email)
                 .orElseThrow(EmailCodeMismatchException::new);
 
-        if (!stored.getCode().equals(code)) {
+        if (!sameCode(stored.getCode(), code)) {
+            // 6자리 코드를 계속 찍어 맞히지 못하게, 5번 틀리면 코드를 버리고 재발송을 요구한다
+            EmailVerification failed = stored.withFailedAttempt();
+            if (failed.getFailedAttempts() >= MAX_FAILED_ATTEMPTS) {
+                emailVerificationRepository.deleteById(email);
+                throw new EmailCodeAttemptsExceededException();
+            }
+            emailVerificationRepository.save(failed);
             throw new EmailCodeMismatchException();
         }
 
@@ -99,12 +111,16 @@ public class EmailVerificationServiceImpl implements EmailVerificationService {
     //
     private String generateRandomCode(int length) {
         StringBuilder sb = new StringBuilder();
-        ThreadLocalRandom random = ThreadLocalRandom.current();
-
+        // 인증코드는 예측할 수 없어야 하므로 SecureRandom 을 쓴다 (ThreadLocalRandom 은 출력에서 다음 값을 추정할 수 있다)
         for (int i = 0; i < length; i++) {
-            sb.append(CODE_CHARACTERS.charAt(random.nextInt(CODE_CHARACTERS.length())));
+            sb.append(CODE_CHARACTERS.charAt(RANDOM.nextInt(CODE_CHARACTERS.length())));
         }
 
         return sb.toString();
+    }
+
+    private static boolean sameCode(String expected, String actual) {
+        return MessageDigest.isEqual(
+                expected.getBytes(StandardCharsets.UTF_8), actual.getBytes(StandardCharsets.UTF_8));
     }
 }

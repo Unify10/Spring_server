@@ -1,5 +1,6 @@
 package com.unify.onyak.domain.medications.service.impl;
 
+import com.unify.onyak.domain.medications.error.exception.CheckBeforeStartException;
 import com.unify.onyak.domain.medications.dto.request.MedicationCheckRequest;
 import com.unify.onyak.domain.medications.dto.response.MedicationCheckResponse;
 import com.unify.onyak.domain.medications.entity.Medication;
@@ -48,6 +49,10 @@ public class MedicationCheckServiceImpl implements MedicationCheckService {
         }
 
         LocalDate today = KoreanDate.today();
+        // 시작일 전 체크는 달력의 그날 '예정'에는 없는데 '완료'에만 더해져 다른 약의 누락을 가린다
+        if (today.isBefore(medication.getStartDate())) {
+            throw new CheckBeforeStartException();
+        }
         OffsetDateTime from = today.atStartOfDay(KoreanDate.ZONE).toOffsetDateTime();
         OffsetDateTime to = today.plusDays(1).atStartOfDay(KoreanDate.ZONE).toOffsetDateTime();
         if (medicationCheckRepository.existsChecked(medicationId, scheduleTime, from, to)) {

@@ -69,7 +69,7 @@ public class User extends BaseTimeEntity {
                 null,
                 name,
                 phone,
-                false,
+                true, // 이메일 인증을 마쳐야 가입되므로 인증된 계정이다 (구글 계정 연동 조건)
                 birthDate,
                 weight,
                 height,

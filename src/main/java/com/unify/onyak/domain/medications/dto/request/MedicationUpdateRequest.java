@@ -1,5 +1,6 @@
 package com.unify.onyak.domain.medications.dto.request;
 
+import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 
 import java.time.LocalDate;
@@ -13,7 +14,9 @@ import java.time.LocalDate;
  * </ul>
  */
 public record MedicationUpdateRequest(
+        // 공백만 보내면 strip 뒤 빈 문자열로 저장되므로 글자가 하나는 있어야 한다 (담기 쪽 @NotBlank 와 같은 기준)
         @Size(min = 1, max = 100)
+        @Pattern(regexp = ".*\\S.*", message = "용량을 입력해 주세요.")
         String dosage,
 
         Boolean active,

@@ -162,4 +162,17 @@ class MedicationCheckServiceImplTest {
         assertThat(from.getValue().toLocalTime()).isEqualTo(LocalTime.MIDNIGHT);
         assertThat(to.getValue()).isEqualTo(from.getValue().plusDays(1));
     }
+
+    @Test
+    void 시작일이_아직_안_온_약은_체크할_수_없다() {
+        // 그날 예정에는 없는데 완료에만 더해져, 달력에서 다른 약의 누락을 가린다
+        Medication future = Medication.create(ward, tylenol, "1정", KoreanDate.today().plusDays(1), List.of(EIGHT), true);
+        org.springframework.test.util.ReflectionTestUtils.setField(future, "id", MED_ID);
+        when(medicationRepository.findWithDrugAndWardById(MED_ID)).thenReturn(Optional.of(future));
+
+        assertThatThrownBy(() -> service.check(guardian(GUARDIAN_ID), MED_ID, at("08:00")))
+                .isInstanceOf(CheckBeforeStartException.class);
+
+        verify(medicationCheckRepository, never()).save(any());
+    }
 }

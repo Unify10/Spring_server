@@ -13,6 +13,7 @@ import com.unify.onyak.domain.users.auth.entity.User;
 import com.unify.onyak.domain.users.auth.policy.UserValidationPolicy;
 import com.unify.onyak.domain.users.auth.repository.RefreshTokenRepository;
 import com.unify.onyak.domain.users.auth.repository.UserRepository;
+import com.unify.onyak.domain.users.auth.service.LoginAttemptService;
 import com.unify.onyak.domain.users.auth.service.AuthService;
 import com.unify.onyak.domain.users.auth.service.EmailVerificationService;
 import com.unify.onyak.domain.users.auth.service.GoogleLoginService;
@@ -116,7 +117,7 @@ class AuthResponseTest {
         when(user.getName()).thenReturn("홍길동");
         when(policy.validateLogin("a@a.com", "password1234")).thenReturn(user);
 
-        LoginResponse response = new AuthServiceImpl(jwtProvider, policy, repository)
+        LoginResponse response = new AuthServiceImpl(jwtProvider, policy, repository, mock(LoginAttemptService.class))
                 .login(new LoginRequest("a@a.com", "password1234"));
 
         assertThat(response.userId()).isEqualTo(7L);
@@ -180,5 +181,68 @@ class AuthResponseTest {
 
         verify(userRepository, org.mockito.Mockito.times(2)).save(captor.capture());
         assertThat(captor.getValue().getIsPregnant()).isNull();
+    }
+
+    // ── 비밀번호 대입 방지 ──
+
+    @Test
+    void 서비스_로그인은_차단된_이메일이면_비밀번호를_확인하지_않고_429를_던진다() {
+        UserValidationPolicy policy = mock(UserValidationPolicy.class);
+        LoginAttemptService attempts = mock(LoginAttemptService.class);
+        when(attempts.isBlocked("a@a.com")).thenReturn(true);
+
+        AuthServiceImpl service = new AuthServiceImpl(
+                new JwtProvider(SECRET, 3_600_000L, 7_200_000L), policy, mock(RefreshTokenRepository.class), attempts);
+
+        org.assertj.core.api.Assertions.assertThatThrownBy(
+                        () -> service.login(new LoginRequest("a@a.com", "password1234")))
+                .isInstanceOf(com.unify.onyak.domain.users.auth.error.exception.LoginAttemptsExceededException.class);
+        org.mockito.Mockito.verifyNoInteractions(policy);
+    }
+
+    @Test
+    void 서비스_로그인은_실패를_세고_성공하면_횟수를_지운다() {
+        UserValidationPolicy policy = mock(UserValidationPolicy.class);
+        LoginAttemptService attempts = mock(LoginAttemptService.class);
+        AuthServiceImpl service = new AuthServiceImpl(
+                new JwtProvider(SECRET, 3_600_000L, 7_200_000L), policy, mock(RefreshTokenRepository.class), attempts);
+
+        when(policy.validateLogin("a@a.com", "wrong"))
+                .thenThrow(new com.unify.onyak.domain.users.auth.error.exception.LoginFailedException());
+        org.assertj.core.api.Assertions.assertThatThrownBy(() -> service.login(new LoginRequest("a@a.com", "wrong")))
+                .isInstanceOf(com.unify.onyak.domain.users.auth.error.exception.LoginFailedException.class);
+        verify(attempts).recordFailure("a@a.com");
+        verify(attempts, org.mockito.Mockito.never()).reset(any());
+
+        User user = mock(User.class);
+        when(user.getId()).thenReturn(7L);
+        when(policy.validateLogin("a@a.com", "password1234")).thenReturn(user);
+        service.login(new LoginRequest("a@a.com", "password1234"));
+        verify(attempts).reset("a@a.com");
+    }
+
+    @Test
+    void 서비스_가입은_이메일_인증을_마친_계정으로_저장하고_동시_가입_충돌은_409로_바꾼다() {
+        UserRepository userRepository = mock(UserRepository.class);
+        PasswordEncoder passwordEncoder = mock(PasswordEncoder.class);
+        AuthService auth = mock(AuthService.class);
+        when(passwordEncoder.encode(any())).thenReturn("hash");
+        when(auth.issueTokens(any(), any())).thenReturn(new TokenResponse("access", "refresh"));
+        UserSignUpServiceImpl service = new UserSignUpServiceImpl(
+                userRepository, mock(UserValidationPolicy.class), passwordEncoder, auth);
+        SignUpRequest request = new SignUpRequest("a@a.com", "password1234", "password1234", "홍길동", "010-1234-5678",
+                LocalDate.of(2000, 1, 1), 60.5f, 170.0f, Gender.M, null, null, null, null);
+
+        service.signUp(request);
+        ArgumentCaptor<User> saved = ArgumentCaptor.forClass(User.class);
+        verify(userRepository).save(saved.capture());
+        // 로컬 가입자도 구글 계정을 연동할 수 있어야 한다 (예전엔 항상 false 라 연동이 409 로 막혔다)
+        assertThat(saved.getValue().getEmailVerified()).isTrue();
+
+        // 같은 이메일로 동시에 가입해 유니크 제약에 걸리면 500 이 아니라 409
+        when(userRepository.save(any(User.class)))
+                .thenThrow(new org.springframework.dao.DataIntegrityViolationException("uq_users_email"));
+        org.assertj.core.api.Assertions.assertThatThrownBy(() -> service.signUp(request))
+                .isInstanceOf(com.unify.onyak.domain.users.auth.error.exception.DuplicateEmailException.class);
     }
 }

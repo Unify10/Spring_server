@@ -27,7 +27,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.Optional;
-import java.util.concurrent.ThreadLocalRandom;
+import java.security.SecureRandom;
 
 @Slf4j
 @RequiredArgsConstructor
@@ -37,6 +37,7 @@ public class PasswordResetServiceImpl implements PasswordResetService {
     private static final String CODE_CHARACTERS = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ";
     private static final int CODE_LENGTH = 6;
     static final int MAX_FAILED_ATTEMPTS = 5;
+    private static final SecureRandom RANDOM = new SecureRandom();
 
     private final PasswordResetRepository passwordResetRepository;
     private final UserRepository userRepository;
@@ -154,10 +155,8 @@ public class PasswordResetServiceImpl implements PasswordResetService {
 
     private String generateRandomCode(int length) {
         StringBuilder sb = new StringBuilder();
-        ThreadLocalRandom random = ThreadLocalRandom.current();
-
-        for (int i = 0; i < length; i++) {
-            sb.append(CODE_CHARACTERS.charAt(random.nextInt(CODE_CHARACTERS.length())));
+for (int i = 0; i < length; i++) {
+            sb.append(CODE_CHARACTERS.charAt(RANDOM.nextInt(CODE_CHARACTERS.length())));
         }
 
         return sb.toString();

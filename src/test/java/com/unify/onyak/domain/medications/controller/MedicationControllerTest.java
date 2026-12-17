@@ -268,4 +268,12 @@ class MedicationControllerTest {
                 .andExpect(status().isForbidden())
                 .andExpect(jsonPath("$.error_code").value("WARD_ACCESS_DENIED"));
     }
+
+    @Test
+    void 용량을_공백만_보내면_400() throws Exception {
+        mockMvc.perform(patch("/medications/10").with(guardian())
+                        .contentType("application/json")
+                        .content("{\"dosage\":\"   \"}"))
+                .andExpect(status().isBadRequest());
+    }
 }

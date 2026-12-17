@@ -81,4 +81,20 @@ class SosTest {
                         .content("{}"))
                 .andExpect(status().isForbidden());
     }
+
+    @Test
+    void 범위를_벗어난_좌표나_한쪽만_있는_좌표는_400() throws Exception {
+        CustomUserDetails ward = new CustomUserDetails(7L, "code", null, "ROLE_WARD");
+        for (String body : new String[]{
+                "{\"location_lat\":999,\"location_lng\":127.0}",
+                "{\"location_lat\":37.5,\"location_lng\":-181}",
+                "{\"location_lat\":37.5}"}) {
+            mockMvc.perform(post("/sos")
+                            .with(authentication(new UsernamePasswordAuthenticationToken(ward, null, ward.getAuthorities())))
+                            .contentType("application/json")
+                            .content(body))
+                    .andExpect(status().isBadRequest());
+        }
+        verifyNoInteractions(sosService);
+    }
 }
