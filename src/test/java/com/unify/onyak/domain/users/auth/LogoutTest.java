@@ -2,6 +2,7 @@ package com.unify.onyak.domain.users.auth;
 
 import com.unify.onyak.domain.users.auth.controller.AuthController;
 import com.unify.onyak.domain.users.auth.entity.Role;
+import com.unify.onyak.domain.users.auth.service.LoginAttemptService;
 import com.unify.onyak.domain.users.auth.service.AuthService;
 import com.unify.onyak.domain.users.auth.service.EmailVerificationService;
 import com.unify.onyak.domain.users.auth.service.GoogleLoginService;
@@ -63,7 +64,7 @@ class LogoutTest {
         UserValidationPolicy userValidationPolicy = mock(UserValidationPolicy.class);
         RefreshTokenRepository refreshTokenRepository = mock(RefreshTokenRepository.class);
 
-        new AuthServiceImpl(jwtProvider, userValidationPolicy, refreshTokenRepository).logout(3L, Role.WARD);
+        new AuthServiceImpl(jwtProvider, userValidationPolicy, refreshTokenRepository, mock(LoginAttemptService.class)).logout(3L, Role.WARD);
 
         verify(refreshTokenRepository).deleteById("WARD:3");
     }

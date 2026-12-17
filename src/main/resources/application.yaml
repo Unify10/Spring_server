@@ -65,4 +65,6 @@ app:
 google:
   client-ids: ${GOOGLE_CLIENT_ID:}
 server:
-  forward-headers-strategy: framework
+  # native(Tomcat RemoteIpValve)는 바로 앞 연결이 사설망(리버스 프록시)일 때만 X-Forwarded-For 를 믿는다.
+  # framework 는 누가 보냈든 헤더를 그대로 믿어서, 헤더만 바꾸면 IP 기준 로그인 시도 제한을 피할 수 있었다.
+  forward-headers-strategy: native

@@ -58,4 +58,24 @@ class WardLoginAttemptServiceTest {
         assertFalse(wardLoginAttemptService.isBlocked("127.0.0.1"));
     }
 
+    @Test
+    void 만료가_안_걸린_키를_보면_TTL을_다시_건다() {
+        // 첫 실패 때 EXPIRE 가 빠지면 키가 영원히 남아 그 IP 가 영구 차단된다
+        when(valueOperations.increment("ward:login:attempt:127.0.0.1")).thenReturn(3L);
+        when(redisTemplate.getExpire("ward:login:attempt:127.0.0.1")).thenReturn(-1L);
+
+        wardLoginAttemptService.recordFailure("127.0.0.1");
+
+        verify(redisTemplate).expire("ward:login:attempt:127.0.0.1", Duration.ofMinutes(5));
+    }
+
+    @Test
+    void 만료가_걸려_있으면_TTL을_건드리지_않는다() {
+        when(valueOperations.increment("ward:login:attempt:127.0.0.1")).thenReturn(3L);
+        when(redisTemplate.getExpire("ward:login:attempt:127.0.0.1")).thenReturn(120L);
+
+        wardLoginAttemptService.recordFailure("127.0.0.1");
+
+        verify(redisTemplate, org.mockito.Mockito.never()).expire(org.mockito.ArgumentMatchers.anyString(), org.mockito.ArgumentMatchers.any(Duration.class));
+    }
 }

@@ -9,6 +9,7 @@ import com.unify.onyak.domain.users.auth.error.exception.InvalidTokenException;
 import com.unify.onyak.domain.users.auth.error.exception.TokenExpiredException;
 import com.unify.onyak.domain.users.auth.policy.UserValidationPolicy;
 import com.unify.onyak.domain.users.auth.repository.RefreshTokenRepository;
+import com.unify.onyak.domain.users.auth.service.LoginAttemptService;
 import com.unify.onyak.domain.users.auth.service.AuthService;
 import com.unify.onyak.domain.users.auth.service.EmailVerificationService;
 import com.unify.onyak.domain.users.auth.service.GoogleLoginService;
@@ -63,7 +64,7 @@ class RefreshTest {
     private final JwtProvider jwtProvider = new JwtProvider(SECRET, ACCESS_EXP, REFRESH_EXP);
     private final RefreshTokenRepository repository = mock(RefreshTokenRepository.class);
     private final AuthServiceImpl service = new AuthServiceImpl(
-            jwtProvider, mock(UserValidationPolicy.class), repository);
+            jwtProvider, mock(UserValidationPolicy.class), repository, mock(LoginAttemptService.class));
 
     @Test
     void 컨트롤러는_공개경로로_토큰을_재발급해_응답한다() throws Exception {

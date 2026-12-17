@@ -116,7 +116,13 @@ public class MedicationServiceImpl implements MedicationService {
 
         if (Boolean.FALSE.equals(request.active())) {
             // 중단 (이미 중단된 약이면 종료일만 갱신)
-            medication.stop(request.endDate() != null ? request.endDate() : defaultEndDate(medication));
+            if (request.endDate() != null) {
+                medication.stop(request.endDate());
+            } else if (medication.isActive()) {
+                medication.stop(defaultEndDate(medication));
+            }
+            // 이미 중단된 약에 종료일 없이 다시 중단을 보내면(재전송 등) 기존 종료일을 그대로 둔다.
+            // 오늘로 덮으면 실제로 쉰 기간이 달력에서 '미복용'으로 바뀐다.
         } else if (Boolean.TRUE.equals(request.active())) {
             if (!medication.isActive()) {
                 boolean duplicated = medicationRepository.existsByWardIdAndDrugIdAndActiveTrueAndIdNot(

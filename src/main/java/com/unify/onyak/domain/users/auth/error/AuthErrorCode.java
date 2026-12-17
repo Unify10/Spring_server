@@ -18,6 +18,7 @@ public enum AuthErrorCode implements ErrorCode {
     AUTH_TOO_MANY_REQUESTS(HttpStatus.TOO_MANY_REQUESTS, "인증 메일 요청 횟수를 초과했습니다. 잠시 후 다시 시도해주세요."),
     AUTH_INVALID_TOKEN(HttpStatus.UNAUTHORIZED, "유효하지 않은 토큰입니다."),
     AUTH_TOKEN_EXPIRED(HttpStatus.UNAUTHORIZED, "만료된 토큰입니다."),
+    AUTH_LOGIN_ATTEMPTS_EXCEEDED(HttpStatus.TOO_MANY_REQUESTS, "로그인 시도 횟수를 초과했습니다. 잠시 후 다시 시도해주세요."),
     AUTH_LOGIN_FAILED(HttpStatus.UNAUTHORIZED, "이메일 또는 비밀번호가 일치하지 않습니다."),
     AUTH_GOOGLE_TOKEN_INVALID(HttpStatus.BAD_REQUEST, "유효하지 않은 구글 토큰입니다."),
     AUTH_UNAUTHORIZED(HttpStatus.UNAUTHORIZED, "인증이 필요합니다.");

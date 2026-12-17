@@ -408,4 +408,27 @@ class MedicationServiceImplTest {
         assertThatThrownBy(() -> service.getMedications(wardUser(8L), WARD_ID, "active"))
                 .isInstanceOf(WardAccessDeniedException.class);
     }
+
+    @Test
+    void 이미_중단된_약에_종료일_없이_다시_중단을_보내면_기존_종료일을_유지한다() {
+        Medication m = stored(10L, List.of());
+        m.stop(LocalDate.of(2026, 10, 5));
+
+        MedicationResponse res = service.updateMedication(me, 10L, new MedicationUpdateRequest(null, false, null));
+
+        // 오늘로 덮으면 10/6 부터 오늘까지가 달력에서 '미복용'으로 바뀐다
+        assertThat(res.active()).isFalse();
+        assertThat(res.endDate()).isEqualTo(LocalDate.of(2026, 10, 5));
+    }
+
+    @Test
+    void 이미_중단된_약도_종료일을_명시하면_고칠_수_있다() {
+        Medication m = stored(10L, List.of());
+        m.stop(LocalDate.of(2026, 10, 5));
+
+        MedicationResponse res = service.updateMedication(
+                me, 10L, new MedicationUpdateRequest(null, false, LocalDate.of(2026, 10, 8)));
+
+        assertThat(res.endDate()).isEqualTo(LocalDate.of(2026, 10, 8));
+    }
 }

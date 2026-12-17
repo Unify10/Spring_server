@@ -10,7 +10,10 @@ import com.unify.onyak.domain.users.auth.entity.User;
 import com.unify.onyak.domain.users.auth.error.exception.InvalidTokenException;
 import com.unify.onyak.domain.users.auth.policy.UserValidationPolicy;
 import com.unify.onyak.domain.users.auth.repository.RefreshTokenRepository;
+import com.unify.onyak.domain.users.auth.error.exception.LoginAttemptsExceededException;
+import com.unify.onyak.domain.users.auth.error.exception.LoginFailedException;
 import com.unify.onyak.domain.users.auth.service.AuthService;
+import com.unify.onyak.domain.users.auth.service.LoginAttemptService;
 import com.unify.onyak.global.jwt.JwtProvider;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -22,10 +25,23 @@ public class AuthServiceImpl implements AuthService {
     private final JwtProvider jwtProvider;
     private final UserValidationPolicy userValidationPolicy;
     private final RefreshTokenRepository refreshTokenRepository;
+    private final LoginAttemptService loginAttemptService;
 
     @Override
     public LoginResponse login(LoginRequest request) {
-        User user = userValidationPolicy.validateLogin(request.email(), request.password());
+        // 같은 이메일로 비밀번호를 계속 틀리면 잠시 막는다 (비밀번호 대입 방지)
+        if (loginAttemptService.isBlocked(request.email())) {
+            throw new LoginAttemptsExceededException();
+        }
+
+        User user;
+        try {
+            user = userValidationPolicy.validateLogin(request.email(), request.password());
+        } catch (LoginFailedException e) {
+            loginAttemptService.recordFailure(request.email());
+            throw e;
+        }
+        loginAttemptService.reset(request.email());
 
         Role role = Role.GUARDIAN;
         TokenResponse tokens = issueTokens(user.getId(), role);
