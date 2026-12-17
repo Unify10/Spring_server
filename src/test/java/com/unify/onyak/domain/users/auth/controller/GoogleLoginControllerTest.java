@@ -7,6 +7,7 @@ import com.unify.onyak.domain.users.auth.error.exception.GoogleTokenInvalidExcep
 import com.unify.onyak.domain.users.auth.service.AuthService;
 import com.unify.onyak.domain.users.auth.service.EmailVerificationService;
 import com.unify.onyak.domain.users.auth.service.GoogleLoginService;
+import com.unify.onyak.domain.users.auth.service.PasswordResetService;
 import com.unify.onyak.domain.users.auth.service.UserSignUpService;
 import com.unify.onyak.global.config.SecurityConfig;
 import com.unify.onyak.global.jwt.JwtAuthenticationEntryPoint;
@@ -47,6 +48,8 @@ class GoogleLoginControllerTest {
 
     @MockitoBean
     private GoogleLoginService googleLoginService;
+    @MockitoBean
+    private PasswordResetService passwordResetService; // AuthController 의존성 (#79)
 
     @Test
     @DisplayName("신규 구글 가입 시 201 Created 반환 및 snake_case 응답 키 검증 (is_new_user=true, role=GUARDIAN)")

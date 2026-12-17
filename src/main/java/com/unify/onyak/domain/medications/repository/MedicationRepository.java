@@ -5,6 +5,7 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
+import java.time.LocalDate;
 import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
@@ -29,6 +30,22 @@ public interface MedicationRepository extends JpaRepository<Medication, Long> {
             where m.id = :id
             """)
     Optional<Medication> findWithDrugAndWardById(@Param("id") Long id);
+
+    /**
+     * 그날 복약 알림을 보낼 수 있는 약 (복용 중 + 약 알림 켜짐 + 피보호자 알림 켜짐 + 기간 안).
+     * 시각 비교는 schedule_times 배열이라 서비스에서 한다.
+     */
+    @Query("""
+            select m from Medication m
+            join fetch m.drug
+            join fetch m.ward w
+            where m.active = true
+              and m.pushEnabled = true
+              and w.medicationPushEnabled = true
+              and m.startDate <= :date
+              and (m.endDate is null or m.endDate >= :date)
+            """)
+    List<Medication> findReminderCandidates(@Param("date") LocalDate date);
 
     boolean existsByWardIdAndDrugIdAndActiveTrue(Long wardId, Long drugId);
 

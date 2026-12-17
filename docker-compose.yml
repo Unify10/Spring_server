@@ -28,6 +28,8 @@ services:
       # 비어 있으면 구글 로그인이 모두 거부된다 (google.client-ids)
       GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
       CORS_ALLOWED_ORIGIN: ${CORS_ALLOWED_ORIGIN:-http://localhost:5173}
+      # Expo 푸시 보안 옵션을 켰을 때만 .env 에 넣는다 (SOS 푸시)
+      EXPO_ACCESS_TOKEN: ${EXPO_ACCESS_TOKEN:-}
     depends_on:
       postgres:
         condition: service_healthy

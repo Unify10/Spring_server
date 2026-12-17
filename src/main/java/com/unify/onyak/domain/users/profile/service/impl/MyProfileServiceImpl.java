@@ -37,6 +37,7 @@ public class MyProfileServiceImpl implements MyProfileService {
                 .age(user.getBirthDate() == null ? null
                         : Period.between(user.getBirthDate(), LocalDate.now()).getYears())
                 .weight(user.getWeight())
+                .height(user.getHeight())
                 .gender(user.getGender() == null ? null : user.getGender().name())
                 .isPregnant(user.getIsPregnant())
                 .build();
